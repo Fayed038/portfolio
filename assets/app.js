@@ -198,7 +198,7 @@ function leaveTrack(c,name,hp){
 var sec=$('#track');if(!sec||!TRK.on)return;
 var wall=document.createElement('p');wall.className='mono dim track-wall';wall.hidden=true;
 var meta=$('#trackMeta'),res=$('#trackRes'),line=$('#trackLine'),sub=$('#trackSub'),hello=$('#trackHello'),inp=$('#trackName'),hp=$('#trackHp'),opts=$('.track-opts',sec),box=$('.track-box',sec);
-var base=TRK.demo?'Demo preview: nothing is sent or stored on a server.':'One tap per browser. I keep your choice, the time, an optional name, and a scrambled network code to stop spam (deleted after a day). No email. Names appear only after I approve them.';
+var base=TRK.demo?'Demo. Nothing is saved on a server.':'Names show after approval.';
 function show(r,fresh){
  if(trkHint){trkHint.remove();trkHint=null}
  var c=r.c,n=r.n;line.textContent=trkLine(c,n);
