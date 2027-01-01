@@ -159,3 +159,29 @@ main{animation:pagein .6s cubic-bezier(.2,.7,.1,1) both}@keyframes pagein{from{o
 .trail .tip:before{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--bg);z-index:-1}
 @media(max-width:900px){.trail{right:6px;top:74px;bottom:18px}.trail .tip{width:17px;height:17px;margin:-8px 0 0 -8px}}
 @media print{.trail{display:none}}
+
+/* ===== stage 2: targeting motion */
+.shot,.portrait{position:relative}
+.fb{position:absolute;inset:10px;pointer-events:none;z-index:3;opacity:0;--c:var(--ac);
+background:
+linear-gradient(var(--c),var(--c)) 0 0/0 0 no-repeat,linear-gradient(var(--c),var(--c)) 0 0/0 0 no-repeat,
+linear-gradient(var(--c),var(--c)) 100% 0/0 0 no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/0 0 no-repeat,
+linear-gradient(var(--c),var(--c)) 0 100%/0 0 no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/0 0 no-repeat,
+linear-gradient(var(--c),var(--c)) 100% 100%/0 0 no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/0 0 no-repeat}
+.feat.in .fb,.reveal-all .feat .fb,.portrait.in .fb,.reveal-all .portrait .fb{animation:fbdraw .7s .75s cubic-bezier(.2,.7,.1,1) both}
+@keyframes fbdraw{from{opacity:1;background-size:0 1.5px,1.5px 0,0 1.5px,1.5px 0,0 1.5px,1.5px 0,0 1.5px,1.5px 0}to{opacity:1;background-size:20px 1.5px,1.5px 20px,20px 1.5px,1.5px 20px,20px 1.5px,1.5px 20px,20px 1.5px,1.5px 20px}}
+.list a,.direct .row{position:relative;overflow:hidden}
+.list a::after,.direct .row::after{content:"";position:absolute;top:0;bottom:0;left:0;width:100%;pointer-events:none;opacity:0;transform:translateX(-101%);background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--ac) 14%,transparent) 88%,var(--ac) 100%) no-repeat;background-size:100% 100%}
+@media(hover:hover){.list a:hover::after,.direct .row:hover::after{animation:scan .55s cubic-bezier(.4,0,.2,1) 1}}
+@keyframes scan{0%{opacity:1;transform:translateX(-101%)}85%{opacity:1}100%{opacity:0;transform:translateX(101%)}}
+.about-t .st{transition:color .5s,opacity .5s}
+.js-ok .about-t .st:not(.lit){opacity:.38}
+.about-t .st.lit:not(.set){color:#cfe3ff}
+.cf-foot #cfNote.s-send,.cf-foot #cfNote.s-ok{color:var(--ac)}.cf-foot #cfNote.s-fail{color:#e0a39a}
+.wipe{position:fixed;inset:50%;z-index:300;background:var(--bg);border:1px solid var(--ac);opacity:0;pointer-events:none}
+html.leaving .wipe{opacity:1;inset:0;transition:inset .26s cubic-bezier(.7,0,.2,1)}
+html.leaving main{opacity:1;transform:none;transition:none}
+html.wipe-in::after{content:"";position:fixed;inset:0;z-index:300;background:var(--bg);pointer-events:none;animation:wipeout .34s .04s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes wipeout{from{clip-path:inset(0)}to{clip-path:inset(50%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fb,.wipe{display:none}html.wipe-in::after{display:none}}
+.shot .fb{top:52px}

@@ -8,11 +8,11 @@ var toast=$('.toast');
 $$('[data-copy]').forEach(function(b){b.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy);if(toast){toast.classList.add('show');setTimeout(function(){toast.classList.remove('show')},1800)}})});
 var cf=$('#contactForm');
 if(cf){var note=$('#cfNote'),btn=$('#cfSubmitBtn'),lbl=$('.t',btn);
-cf.addEventListener('submit',function(e){e.preventDefault();btn.disabled=true;lbl.textContent='Sending…';
+cf.addEventListener('submit',function(e){e.preventDefault();btn.disabled=true;lbl.textContent='Sending…';note.className='mono s-send';note.textContent='> sending…';
 var data={};new FormData(cf).forEach(function(v,k){data[k]=v});
 fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)})
-.then(function(r){return r.json()}).then(function(d){if(!d.success)throw new Error(d.message);cf.reset();note.textContent="Sent — thanks, I'll get back to you soon."})
-.catch(function(){note.textContent='Something went wrong — email me directly at hufayed19@gmail.com.'})
+.then(function(r){return r.json()}).then(function(d){if(!d.success)throw new Error(d.message);cf.reset();note.className='mono s-ok';note.textContent='> sent ✓  thanks, I\'ll get back to you soon.'})
+.catch(function(){note.className='mono s-fail';note.textContent='> failed ✗  email me directly at hufayed19@gmail.com.'})
 .then(function(){btn.disabled=false;lbl.textContent='Send message'})})}
 
 
@@ -29,7 +29,7 @@ else window.addEventListener('scroll',function(){tx=Math.sin(scrollY/170)*14;ty=
 window.addEventListener('pageshow',function(){document.documentElement.classList.remove('leaving')});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download')||reduce)return;
 var u;try{u=new URL(a.href,location.href)}catch(x){return}if(!/^(https?|file):$/.test(u.protocol)||(u.origin!==location.origin&&u.protocol!=='file:')||u.pathname===location.pathname)return;
-e.preventDefault();document.documentElement.classList.add('leaving');setTimeout(function(){location.href=a.href},240)});
+e.preventDefault();document.documentElement.classList.add('leaving');setTimeout(function(){location.href=a.href},290)});
 /* ---------- Follow the tracks (optional game) ---------- */
 var KEY='lw_tracks',ALL=['home','work','about','contact'];
 var store={get:function(k){try{return localStorage.getItem(k)}catch(x){}try{var n=JSON.parse(window.name||'{}');return n[k]||null}catch(x){return null}},
@@ -134,6 +134,43 @@ lines.forEach(function(l,i){l.animate([{strokeDashoffset:0,opacity:1},{strokeDas
 facets.forEach(function(f){f.animate([{opacity:1},{opacity:0,offset:.2},{opacity:0,offset:.7},{opacity:1}],{duration:D})});
 eyes.forEach(function(e){e.animate([{opacity:1},{opacity:.15,offset:.25},{opacity:.15,offset:.7},{opacity:1,filter:'drop-shadow(0 0 12px #cfe3ff)',offset:.85},{opacity:1}],{duration:D})});
 setTimeout(function(){busy=false},D+150)})
+})();
+
+/* ---------- stage 2: targeting motion across pages ---------- */
+(function(){
+var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(rm||!('IntersectionObserver' in window))return;
+var html=document.documentElement;
+/* 1. labels decode into place, once */
+var G='01/<>_#+=$%';
+function decode(el){var t=el.textContent,n=t.length,t0=performance.now(),D=560;
+el.style.minWidth=el.offsetWidth+'px';
+(function tick(now){var p=Math.min(1,((now||performance.now())-t0)/D),k=Math.floor(p*n),o='';
+for(var i=0;i<n;i++){var c=t.charAt(i);o+=(i<k||c===' '||c==='—'||c==='–'||c==='·'||c==='.'||c===',')?c:G.charAt(Math.floor(Math.random()*G.length))}
+el.textContent=o;if(p<1)requestAnimationFrame(tick);else{el.textContent=t;el.style.minWidth=''}})()}
+var dio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){dio.unobserve(e.target);setTimeout(function(){decode(e.target)},120)}})},{threshold:.6});
+[].slice.call(document.querySelectorAll('.phero>.mono,.shead>.mono.dim,.feat-t>.mono.dim')).forEach(function(el){dio.observe(el)});
+/* 2. targeting brackets on project frames and the portrait */
+[].slice.call(document.querySelectorAll('.shot,.portrait')).forEach(function(f){var i=document.createElement('i');i.className='fb';i.setAttribute('aria-hidden','true');f.appendChild(i)});
+/* 3. career path lights up step by step */
+var ab=document.querySelector('.about-t p:nth-of-type(2)');
+if(ab){var w=document.createTreeWalker(ab,NodeFilter.SHOW_TEXT,null),tn;
+while(tn=w.nextNode()){var m=tn.nodeValue.match(/Excel data entry[^.]*?product building/);
+if(m){var idx=tn.nodeValue.indexOf(m[0]),before=tn.nodeValue.slice(0,idx),after=tn.nodeValue.slice(idx+m[0].length),parts=m[0].split(' → '),frag=document.createDocumentFragment();
+if(before)frag.appendChild(document.createTextNode(before));
+parts.forEach(function(s,i){var sp=document.createElement('span');sp.className='st';sp.textContent=s;frag.appendChild(sp);if(i<parts.length-1)frag.appendChild(document.createTextNode(' → '))});
+if(after)frag.appendChild(document.createTextNode(after));tn.parentNode.replaceChild(frag,tn);
+var sts=[].slice.call(ab.querySelectorAll('.st')),done=false;
+var light=function(){if(done)return;done=true;sts.forEach(function(s,i){setTimeout(function(){s.classList.add('lit');setTimeout(function(){s.classList.add('set')},650)},i*260)})};
+new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();light()}},{threshold:.6}).observe(ab);
+setTimeout(light,6000);break}}}
+/* 4. page change: bracket frame wipe */
+html.classList.add('wipe-ready');
+var wp=document.createElement('div');wp.className='wipe';wp.setAttribute('aria-hidden','true');document.body.appendChild(wp);
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
+try{var u=new URL(a.href,location.href);if(u.pathname!==location.pathname&&/^(https?|file):$/.test(u.protocol)&&(u.origin===location.origin||u.protocol==='file:'))sessionStorage.setItem('lw_w','1')}catch(x){}},true);
+setTimeout(function(){html.classList.remove('wipe-in');try{sessionStorage.removeItem('lw_w')}catch(x){}},700);
+window.addEventListener('pageshow',function(ev){if(ev.persisted){html.classList.remove('leaving','wipe-in')}});
 })();
 
 /* ---------- hidden terminal (Ctrl/Cmd+K, backtick, or the footer link) ---------- */
