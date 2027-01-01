@@ -44,17 +44,109 @@ document.body.appendChild(rew);$('button',rew).addEventListener('click',function
 $$('.paw').forEach(function(p){p.addEventListener('click',function(e){e.stopPropagation();var f=found(),t=p.dataset.track;if(f.indexOf(t)>-1)return;f.push(t);store.set(KEY,JSON.stringify(f));p.classList.add('pulse');refresh();if(f.length===ALL.length)reward()})});
 refresh();
 
+
+/* ---------- cursor layer: targeting reticle. Mouse only; off for touch + reduced motion. The real pointer is never hidden. ---------- */
+(function(){
+if(reduce||!window.matchMedia||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+var ret=document.createElement('div');ret.className='ret';ret.setAttribute('aria-hidden','true');ret.innerHTML='<div class="ret-in"><i></i><i></i><i></i><i></i></div>';
+var dot=document.createElement('div');dot.className='ret-dot';dot.setAttribute('aria-hidden','true');
+var rd=document.createElement('div');rd.className='ret-rd';rd.setAttribute('aria-hidden','true');
+document.body.appendChild(ret);document.body.appendChild(dot);document.body.appendChild(rd);
+var inn=ret.firstChild,mx=-200,my=-200,on=false,hidden=false,raf=0,lastY=scrollY;
+var B={x:-200,y:-200,w:28,h:28},T={x:-200,y:-200,w:28,h:28};
+var lockEl=null,sig=0,readout='';
+/* project images: visible label, and a click that opens that project's own live link */
+$$('.feat').forEach(function(f){var a=$('.btn.p[href^="http"]',f),sh=$('.shot',f);if(a&&sh){sh.dataset.cursor='visit ↗';sh.style.cursor='pointer';sh.addEventListener('click',function(){window.open(a.href,'_blank','noopener')})}});
+var wolfEl=$('.wolf');if(wolfEl)wolfEl.dataset.cursor='scatter';
+/* hero: lines from the cursor to the wolf's nearest points + eyes that follow */
+var hw=wolfEl,cv,cx2,pts=[],eyes=hw&&$('.eyes',hw),heroVis=false,W=0,H=0,dpr=1;
+if(hw){cv=document.createElement('canvas');cv.className='cur-cv';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);cx2=cv.getContext('2d');
+$$('.wp',hw).forEach(function(c){pts.push([+c.getAttribute('cx'),+c.getAttribute('cy')])});
+var size=function(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx2.setTransform(dpr,0,0,dpr,0,0)};size();addEventListener('resize',size);
+if('IntersectionObserver' in window)new IntersectionObserver(function(e){heroVis=e[0].isIntersecting;if(!heroVis)cx2.clearRect(0,0,W,H)}).observe(hw);else heroVis=true}
+function drawHero(){if(!hw||!heroVis)return;cx2.clearRect(0,0,W,H);if(!on)return;var r=hw.getBoundingClientRect(),k=r.width/400,list=[];
+for(var i=0;i<pts.length;i++){var px=r.left+pts[i][0]*k,py=r.top+pts[i][1]*k,d=Math.hypot(px-mx,py-my);list.push([d,px,py])}
+list.sort(function(a,b){return a[0]-b[0]});cx2.lineWidth=1.2;
+for(var j=0;j<4;j++){var p=list[j];if(p[0]>380)break;var a=(1-p[0]/380)*.85;cx2.strokeStyle='rgba(127,159,194,'+a.toFixed(3)+')';cx2.beginPath();cx2.moveTo(mx,my);cx2.lineTo(p[1],p[2]);cx2.stroke();cx2.fillStyle='rgba(207,227,255,'+a.toFixed(3)+')';cx2.fillRect(p[1]-2,p[2]-2,4,4)}
+if(eyes){var ex=r.left+r.width/2,ey=r.top+r.height*.5,dx=mx-ex,dy=my-ey,m=Math.hypot(dx,dy)||1,s=Math.min(1,m/400)*5;eyes.style.transform='translate('+(dx/m*s).toFixed(2)+'px,'+(dy/m*s).toFixed(2)+'px)'}}
+function pad(n){n=Math.max(0,Math.round(n));return ('000'+n).slice(-4)}
+function word(el){
+if(el.classList.contains('wolf'))return'lone_wolf';
+var d=el.dataset&&el.dataset.cursor;if(d)return d;
+if(el.matches('.menu-btn'))return'menu';
+if(el.hasAttribute('data-copy'))return'copy';
+if(el.matches('.tlink'))return'terminal';
+var h=el.getAttribute&&el.getAttribute('href')||'';
+if(/^mailto:/.test(h))return'mail';if(/^tel:/.test(h))return'call';
+if(/^https?:/.test(h)&&el.target==='_blank')return'visit ↗';
+if(el.matches('button[type=submit]'))return'send';
+if(h)return'open';return'press'}
+function pickTarget(t){
+if(!t||!t.closest)return null;
+if(t.closest('input,textarea,select'))return'hide';
+var el=t.closest('a[href],button,.btn,[data-cursor],.row');if(!el||el.classList.contains('paw'))return null;
+var r=el.getBoundingClientRect();if(r.width*r.height>.55*innerWidth*innerHeight||r.width<4||r.height<4)return null;return el}
+function classify(t){var el=pickTarget(t);hidden=el==='hide';lockEl=(el&&el!=='hide')?el:null}
+function pawSignal(){var ps=$$('.paw:not(.found)'),best=0;for(var i=0;i<ps.length;i++){var b=ps[i].getBoundingClientRect();if(!b.width)continue;var d=Math.hypot(b.left+b.width/2-mx,b.top+b.height/2-my);if(d<130)best=Math.max(best,1-d/130)}return best}
+function aim(){
+sig=lockEl?0:pawSignal();
+if(lockEl){var r=lockEl.getBoundingClientRect(),p=4;T={x:r.left-p,y:r.top-p,w:r.width+2*p,h:r.height+2*p};readout='[ '+word(lockEl)+' ]'}
+else if(sig>0){var s=Math.round(16+12*(1-sig));T={x:mx-s/2,y:my-s/2,w:s,h:s};readout='[ signal '+Math.max(1,Math.round(sig*100))+'% ]'}
+else{T={x:mx-14,y:my-14,w:28,h:28};readout='';
+if(hw){var wr=hw.getBoundingClientRect();if(mx>wr.left-110&&mx<wr.right+110&&my>wr.top-110&&my<wr.bottom+110)readout='[ lone_wolf ]'}}}
+function frame(){raf=0;if(!on)return;
+var moved=Math.abs(lastY-scrollY)>0;lastY=scrollY;
+if(moved){var u=document.elementFromPoint(mx,my);if(u)classify(u)}
+aim();var f=lockEl?.42:.5,e1=false;
+['x','y','w','h'].forEach(function(k){var d=T[k]-B[k];if(Math.abs(d)>.25){B[k]+=d*f;e1=true}else B[k]=T[k]});
+ret.style.transform='translate3d('+B.x.toFixed(1)+'px,'+B.y.toFixed(1)+'px,0)';ret.style.width=B.w.toFixed(1)+'px';ret.style.height=B.h.toFixed(1)+'px';
+dot.style.transform='translate3d('+mx+'px,'+my+'px,0)';
+ret.classList.toggle('lock',!!lockEl);ret.classList.toggle('sig',sig>0&&!lockEl);ret.classList.toggle('hide',hidden);dot.classList.toggle('hide',hidden);
+if(readout&&!hidden){rd.textContent=readout;var rw=rd.offsetWidth||90,x=mx+18,y=my+18;if(x+rw>innerWidth-8)x=mx-rw-18;if(y>innerHeight-30)y=my-34;rd.style.transform='translate3d('+x+'px,'+y+'px,0)';rd.classList.add('show')}else rd.classList.remove('show');
+drawHero();
+if(e1||lockEl)raf=requestAnimationFrame(frame)}
+function kick(){if(!raf)raf=requestAnimationFrame(frame)}
+addEventListener('pointermove',function(e){if(e.pointerType&&e.pointerType!=='mouse')return;mx=e.clientX;my=e.clientY;if(!on){on=true;B={x:mx-14,y:my-14,w:28,h:28};ret.classList.add('on');dot.classList.add('on')}classify(e.target);kick()},{passive:true});
+addEventListener('scroll',function(){if(on)kick()},{passive:true});
+document.documentElement.addEventListener('mouseleave',function(){on=false;ret.classList.remove('on');dot.classList.remove('on');rd.classList.remove('show');lockEl=null;if(cx2)cx2.clearRect(0,0,W,H)});
+document.addEventListener('visibilitychange',function(){if(document.hidden){on=false;ret.classList.remove('on');dot.classList.remove('on');rd.classList.remove('show')}});
+/* click: a fast bracket squeeze, nothing else */
+addEventListener('pointerdown',function(e){if((e.pointerType&&e.pointerType!=='mouse')||e.button>0||hidden||!inn.animate)return;inn.animate([{transform:'scale(1)'},{transform:'scale(.78)',offset:.4},{transform:'scale(1)'}],{duration:220,easing:'cubic-bezier(.3,0,.2,1)'})});
+})();
+
+/* ---------- scroll trail: a thin line at the page edge that fills as you read, wolf mark at its tip ---------- */
+(function(){
+var MK='<svg class="wolf-mark" viewBox="-10 -10 420 420" aria-hidden="true"><path d="M90 40 70 152 42 240 58 330 132 374 174 392 200 400 226 392 268 374 342 330 358 240 330 152 310 40 284 92 200 98 116 92Z" fill="none" stroke="currentColor" stroke-width="26" stroke-linejoin="miter"/><path class="e" d="M112 196 178 220 150 218 120 206Z"/><path class="e" d="M288 196 222 220 250 218 280 206Z"/></svg>';
+var t=document.createElement('div');t.className='trail';t.setAttribute('aria-hidden','true');t.innerHTML='<i class="fill"></i><span class="tip">'+MK+'</span>';document.body.appendChild(t);
+var fill=$('.fill',t),tip=$('.tip',t),tick=0;
+function upd(){tick=0;var max=document.documentElement.scrollHeight-innerHeight;if(max<200){t.style.opacity=0;return}t.style.opacity='';var p=Math.min(1,Math.max(0,scrollY/max)),h=t.clientHeight;fill.style.transform='scaleY('+p.toFixed(4)+')';tip.style.transform='translateY('+(p*h).toFixed(1)+'px)'}
+function ask(){if(!tick)tick=requestAnimationFrame(upd)}
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);upd();setTimeout(upd,600)
+})();
+/* ---------- tap or click the hero wolf: it scatters, then re-assembles ---------- */
+(function(){
+var w=$('.wolf');if(!w||reduce||!w.animate)return;var busy=false,svg=$('svg',w);
+w.style.cursor='pointer';w.dataset.cursor='Scatter';
+w.addEventListener('click',function(){if(busy)return;busy=true;var D=1900,pts=$$('.wp',w),lines=$$('.wl',w),facets=$$('.wf',w),eyes=$$('.eye',w);
+pts.forEach(function(p,i){var a=Math.random()*6.283,d=60+Math.random()*110,dx=Math.cos(a)*d,dy=Math.sin(a)*d;
+p.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) scale(1.6)',offset:.3,easing:'cubic-bezier(.2,.8,.2,1)'},{transform:'translate('+(dx*.85).toFixed(1)+'px,'+(dy*.85).toFixed(1)+'px) scale(1.2)',offset:.42},{transform:'translate(0,0) scale(1)'}],{duration:D,easing:'cubic-bezier(.6,0,.2,1)',delay:(i%9)*12})});
+lines.forEach(function(l,i){l.animate([{strokeDashoffset:0,opacity:1},{strokeDashoffset:0,opacity:0,offset:.18},{strokeDashoffset:1,opacity:0,offset:.52},{strokeDashoffset:0,opacity:1}],{duration:D,delay:i*6,easing:'ease-in-out'})});
+facets.forEach(function(f){f.animate([{opacity:1},{opacity:0,offset:.2},{opacity:0,offset:.7},{opacity:1}],{duration:D})});
+eyes.forEach(function(e){e.animate([{opacity:1},{opacity:.15,offset:.25},{opacity:.15,offset:.7},{opacity:1,filter:'drop-shadow(0 0 12px #cfe3ff)',offset:.85},{opacity:1}],{duration:D})});
+setTimeout(function(){busy=false},D+150)})
+})();
+
 /* ---------- hidden terminal (Ctrl/Cmd+K, backtick, or the footer link) ---------- */
 var H=function(s){return s},D='<span class="d">',E='</span>',C='<span class="c">';
 var OUT={
-help:function(){return 'Commands:\n  about      who I am\n  projects   what I have built\n  stack      tools I use\n  services   what I can build for you\n  contact    how to reach me\n  open work | about | contact | home\n  clear      clear the screen\n  exit       close (or press Esc)'},
+help:function(){return 'Commands:\n  about      who I am\n  projects   what I have built\n  stack      tools I use\n  services   what I can build for you\n  contact    how to reach me\n  cv         download my CV (PDF)\n  open work | about | contact | home\n  clear      clear the screen\n  exit       close (or press Esc)'},
 about:function(){return 'Md Hammad Ullah Fayed — Product Builder in Dhaka.\nBusiness software, from idea to launch.\nCurrently at HB Jamil Group of Industries.\nOpen to freelance and remote work.'},
 projects:function(){return C+'01'+E+'  Pause Padel Club            '+D+'court booking · live'+E+'\n'+C+'02'+E+'  GLTC corporate website      '+D+'Next.js · live'+E+'\n'+C+'03'+E+'  GLTC inventory system       '+D+'Node.js · React'+E+'\n'+C+'04'+E+'  Key Points… Tea Points!     '+D+'community cha map · live'+E+'\n'+C+'05'+E+'  HBTrace                     '+D+'field tracking · live, used when needed'+E+'\n'+C+'06'+E+'  GP Tracker Auto-Watcher     '+D+'my first automation pipeline, later developed into HB Tracker'+E+'\n'+C+'07'+E+'  Factory Production Log      '+D+'completed, no longer in use'+E+'\n'+D+'… plus tools and personal projects on the Work page.'+E},
 stack:function(){return 'Frontend     Next.js · React · Vite · HTML · CSS · JS\nBackend      Node.js · Python · SQL · Firebase · Supabase\nInfra        Linux VPS · PM2 · Vercel · Git · GitHub\nAutomation   Pandas · Playwright · WeasyPrint · Whisper · Ollama'},
 services:function(){return C+'01'+E+'  Company website\n'+C+'02'+E+'  Business platform\n'+C+'03'+E+'  Automation & dashboards\n'+D+'Fixed scope, and I stay on after launch.'+E},
 contact:function(){return 'Email      hufayed19@gmail.com\nWhatsApp   +880 1340-602232\nLinkedIn   linkedin.com/in/md-hammad-ullah-fayed-251744271\nGitHub     github.com/Fayed038\n'+D+'Type "open contact" to go to the contact form.'+E}
 };
-OUT.hire=OUT.contact;OUT.ls=OUT.projects;OUT.whoami=OUT.about;
+OUT.cv=function(){var a=document.createElement('a');a.href='assets/Fayed-CV.pdf';a.download='Fayed-CV.pdf';document.body.appendChild(a);setTimeout(function(){a.click();a.remove()},250);return 'Preparing Fayed-CV.pdf …  '+D+'download starting.'+E};OUT.resume=OUT.cv;OUT.hire=OUT.contact;OUT.ls=OUT.projects;OUT.whoami=OUT.about;
 var PAGES={home:'index.html',work:'work.html',about:'about.html',contact:'contact.html'};
 var ov,out,inp,hist=[],hi=0;
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}

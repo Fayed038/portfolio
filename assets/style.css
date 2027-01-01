@@ -137,3 +137,25 @@ main{animation:pagein .6s cubic-bezier(.2,.7,.1,1) both}@keyframes pagein{from{o
 .reward h3{font-size:24px;margin:8px 0 6px}.reward p{color:var(--mid);font-size:15.5px}.reward .row2{display:flex;gap:10px;margin:18px 0 12px;flex-wrap:wrap}.reward .btn{padding:10px 18px}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:8px}.hero h1{font-size:min(11.6cqw,60px)}.wolf{width:min(290px,76vw);margin:34px auto 6px}.codename{display:none}.tracks{left:12px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){.wl{animation:none;stroke-dashoffset:0}.wp,.eye,.wf{animation:none;opacity:1}.wolf svg{transform:none!important}main{animation:none}.leaving main{transition:none;opacity:1;transform:none}.js .feat .shot{clip-path:none;transition:none}.js .feat .shot img{transform:none}.awake .eye{animation:none}.paw.pulse{animation:none}}
+
+/* ===== cursor layer: targeting reticle (mouse only; created by app.js, so touch and reduced-motion never see it) ===== */
+.ret{position:fixed;left:0;top:0;width:28px;height:28px;pointer-events:none;z-index:200;opacity:0;transition:opacity .2s;will-change:transform,width,height}
+.ret.on{opacity:1}.ret.hide{opacity:0}
+.ret-in{position:absolute;inset:0}
+.ret i{position:absolute;width:9px;height:9px;border:0 solid var(--ac);transition:width .12s,height .12s,border-color .12s}
+.ret i:nth-child(1){left:0;top:0;border-width:1.5px 0 0 1.5px}.ret i:nth-child(2){right:0;top:0;border-width:1.5px 1.5px 0 0}
+.ret i:nth-child(3){left:0;bottom:0;border-width:0 0 1.5px 1.5px}.ret i:nth-child(4){right:0;bottom:0;border-width:0 1.5px 1.5px 0}
+.ret.lock i{width:13px;height:13px;border-color:#cfe3ff}.ret.sig i{border-color:#cfe3ff;width:7px;height:7px}
+.ret-dot{position:fixed;left:0;top:0;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;background:var(--ac);pointer-events:none;z-index:201;opacity:0;transition:opacity .2s}.ret-dot.on{opacity:1}.ret-dot.hide{opacity:0}
+.ret-rd{position:fixed;left:0;top:0;z-index:201;pointer-events:none;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.04em;color:var(--ac);background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);padding:2px 7px;white-space:pre;opacity:0;transition:opacity .15s}.ret-rd.show{opacity:1}
+.cur-cv{position:fixed;left:0;top:0;pointer-events:none;z-index:4}
+.eyes{transition:transform .12s linear}
+
+/* ===== scroll trail + wolf scatter ===== */
+.wolf{pointer-events:auto}
+.trail{position:fixed;right:14px;top:84px;bottom:24px;width:2px;background:var(--line);z-index:48;pointer-events:none;transition:opacity .3s}
+.trail .fill{position:absolute;inset:0;background:var(--ac);transform-origin:top;transform:scaleY(0);will-change:transform}
+.trail .tip{position:absolute;left:50%;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;color:var(--txt);will-change:transform}.trail .tip svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 0 var(--bg))}
+.trail .tip:before{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--bg);z-index:-1}
+@media(max-width:900px){.trail{right:6px;top:74px;bottom:18px}.trail .tip{width:17px;height:17px;margin:-8px 0 0 -8px}}
+@media print{.trail{display:none}}
