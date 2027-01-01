@@ -185,3 +185,4 @@ html.wipe-in::after{content:"";position:fixed;inset:0;z-index:300;background:var
 @keyframes wipeout{from{clip-path:inset(0)}to{clip-path:inset(50%);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fb,.wipe{display:none}html.wipe-in::after{display:none}}
 .shot .fb{top:52px}
+.spec dd .sub{display:block;margin-top:6px;font-size:.92em;color:var(--dim)}
