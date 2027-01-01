@@ -173,6 +173,49 @@ setTimeout(function(){html.classList.remove('wipe-in');try{sessionStorage.remove
 window.addEventListener('pageshow',function(ev){if(ev.persisted){html.classList.remove('leaving','wipe-in')}});
 })();
 
+/* ---------- leave your track (guestbook) ---------- */
+var TRACK_API='/api/track';
+var TRK={on:!!TRACK_API||html_dataset_preview(),demo:!TRACK_API,K:'lw_track',
+L:{here:['was here.','I was here'],interested:['is interested in working together.','Interested'],exploring:['is just exploring.','Just exploring']}};
+function html_dataset_preview(){return document.documentElement.getAttribute('data-preview')==='1'}
+function trkGet(){try{return JSON.parse(localStorage.getItem(TRK.K)||'null')}catch(e){return null}}
+function trkSet(v){try{if(v)localStorage.setItem(TRK.K,JSON.stringify(v));else localStorage.removeItem(TRK.K)}catch(e){}}
+function trkClean(n){return String(n||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
+function trkLine(c,n){return (n||'A visitor')+' '+TRK.L[c][0]}
+function trkPost(body){return fetch(TRACK_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function trkInfo(){return fetch(TRACK_API,{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function leaveTrack(c,name,hp){
+ if(!TRK.L[c])return Promise.reject(new Error('bad choice'));
+ var n=trkClean(name),have=trkGet();
+ if(have)return Promise.resolve({again:true,c:have.c,n:have.n});
+ var done=function(count){trkSet({c:c,n:n});return {c:c,n:n,count:count,saved:!TRK.demo}};
+ if(TRK.demo)return Promise.resolve(done(null));
+ return trkPost({choice:c,name:n,hp:hp||''}).then(function(d){return done(d&&typeof d.count==='number'?d.count:null)}).catch(function(){var r=done(null);r.saved=false;return r});
+}
+(function(){
+var sec=$('#track');if(!sec||!TRK.on)return;
+var wall=document.createElement('p');wall.className='mono dim track-wall';wall.hidden=true;
+var meta=$('#trackMeta'),res=$('#trackRes'),line=$('#trackLine'),sub=$('#trackSub'),hello=$('#trackHello'),inp=$('#trackName'),hp=$('#trackHp'),opts=$('.track-opts',sec),box=$('.track-box',sec);
+var base=TRK.demo?'Demo preview: nothing is sent or stored on a server.':'One tap per browser. I keep your choice, the time, an optional name, and a scrambled network code to stop spam (deleted after a day). No email. Names appear only after I approve them.';
+function show(r,fresh){
+ var c=r.c,n=r.n;line.textContent=trkLine(c,n);
+ sub.textContent=r.again?'You already left your track from this browser.':(TRK.demo?'Demo: saved only in this browser.':(r.saved?'Saved. Thank you.':'Could not reach the server, so it is only saved in this browser.'));
+ if(r.count>0&&!TRK.demo)sub.textContent+='  ·  '+r.count+' track'+(r.count===1?'':'s')+' left so far.';
+ hello.hidden=c!=='interested';res.hidden=false;opts.hidden=true;$('.track-name',sec).hidden=true;
+ res.classList.remove('stamp');void res.offsetWidth;if(fresh)res.classList.add('stamp');
+}
+function reset(){trkSet(null);res.hidden=true;opts.hidden=false;$('.track-name',sec).hidden=false;meta.textContent=base}
+meta.textContent=base;
+if(TRK.demo){var rb=document.createElement('button');rb.type='button';rb.className='mono track-reset';rb.textContent='Reset demo';rb.addEventListener('click',reset);meta.parentNode.appendChild(rb)}
+var have=trkGet();if(have)show({c:have.c,n:have.n,again:true},false);
+meta.parentNode.appendChild(wall);
+[].slice.call(opts.querySelectorAll('button')).forEach(function(b){b.addEventListener('click',function(){
+ [].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=true});
+ leaveTrack(b.dataset.c,inp.value,hp.value).then(function(r){show(r,!r.again)}).catch(function(){meta.textContent='Something went wrong. Please try again.';[].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=false})})})});
+if(TRK.demo)sec.hidden=false;else trkInfo().then(function(d){sec.hidden=false;if(d&&d.count>0&&res.hidden)meta.textContent=d.count+' track'+(d.count===1?'':'s')+' left so far. '+base;if(d&&d.names&&d.names.length){wall.textContent='Recent: '+d.names.map(function(x){return trkClean(x.name)}).filter(Boolean).join(' · ');wall.hidden=false}}).catch(function(){});
+if(location.hash==='#track')setTimeout(function(){sec.scrollIntoView({block:'center'})},300);
+})();
+
 /* ---------- hidden terminal (Ctrl/Cmd+K, backtick, or the footer link) ---------- */
 var H=function(s){return s},D='<span class="d">',E='</span>',C='<span class="c">';
 var OUT={
@@ -183,7 +226,7 @@ stack:function(){return 'Frontend     Next.js · React · Vite · HTML · CSS ·
 services:function(){return C+'01'+E+'  Company website\n'+C+'02'+E+'  Business platform\n'+C+'03'+E+'  Automation & dashboards\n'+D+'Fixed scope, and I stay on after launch.'+E},
 contact:function(){return 'Email      hufayed19@gmail.com\nWhatsApp   +880 1340-602232\nLinkedIn   linkedin.com/in/md-hammad-ullah-fayed-251744271\nGitHub     github.com/Fayed038\n'+D+'Type "open contact" to go to the contact form.'+E}
 };
-OUT.cv=function(){var a=document.createElement('a');a.href='assets/Fayed-CV.pdf';a.download='Fayed-CV.pdf';document.body.appendChild(a);setTimeout(function(){a.click();a.remove()},250);return 'Preparing Fayed-CV.pdf …  '+D+'download starting.'+E};OUT.resume=OUT.cv;OUT.hire=OUT.contact;OUT.ls=OUT.projects;OUT.whoami=OUT.about;
+OUT.cv=function(){var a=document.createElement('a');a.href='assets/Fayed-CV.pdf';a.download='Fayed-CV.pdf';document.body.appendChild(a);setTimeout(function(){a.click();a.remove()},250);return 'Preparing Fayed-CV.pdf …  '+D+'download starting.'+E};OUT.resume=OUT.cv;if(TRK.on){var _h=OUT.help;OUT.help=function(){return _h()+'\n  track      leave your track (guestbook)'}}OUT.hire=OUT.contact;OUT.ls=OUT.projects;OUT.whoami=OUT.about;
 var PAGES={home:'index.html',work:'work.html',about:'about.html',contact:'contact.html'};
 var ov,out,inp,hist=[],hi=0;
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
@@ -193,6 +236,11 @@ if(l==='clear'){out.innerHTML='';return}if(l==='exit'||l==='quit'){close();retur
 if(m&&PAGES[m[1]]){print('Opening '+m[1]+'…');location.href=PAGES[m[1]];return}
 if(l==='tracks'){var n=found().length;print('Trail: '+n+'/'+ALL.length+' tracks found.'+(n===ALL.length?'':'  '+D+'Keep looking — one is hidden on every page.'+E));return}
 if(l==='tracks reset'){store.set(KEY,'[]');refresh();print('Trail reset.');return}
+var tm=c.match(/^track(?:\s+(here|interested|exploring|reset))?(?:\s+(.+))?$/i);
+if(tm){tm[1]=tm[1]&&tm[1].toLowerCase();if(!TRK.on){print('Tracks are not switched on yet.');return}
+ if(tm[1]==='reset'){if(TRK.demo){trkSet(null);print('Demo track cleared.')}else print('Tracks are one per browser.');return}
+ if(!tm[1]){var h=trkGet();print('Leave your track:  track here | interested | exploring  [name]\n'+(h?D+'You left: '+esc(trkLine(h.c,h.n))+E:D+'No track yet from this browser.'+E));return}
+ print('Leaving your track…');leaveTrack(tm[1],tm[2]||'').then(function(r){print(C+'✓'+E+' '+esc(trkLine(r.c,r.n))+(r.again?'  '+D+'(already left)'+E:'')+(r.c==='interested'?'\n'+D+'Say hello: type "open contact".'+E:''))}).catch(function(){print('Could not save that. Try again.')});return}
 if(OUT[l]){print(OUT[l]());return}print('command not found: '+esc(c)+'  '+D+'(type help)'+E)}
 function build(){ov=document.createElement('div');ov.className='term-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Terminal');
 ov.innerHTML='<div class="term"><div class="bar"><i></i><i></i><i></i><b class="mono" style="margin-left:12px">lone_wolf@fayed: ~</b><button class="x mono" aria-label="Close terminal" type="button">esc</button></div><div class="t-out" aria-live="polite"></div><div class="t-chips"></div><form class="t-in" autocomplete="off"><span>lone_wolf@fayed:~$</span><input spellcheck="false" autocapitalize="off" aria-label="Terminal command"></form></div>';

@@ -186,3 +186,17 @@ html.wipe-in::after{content:"";position:fixed;inset:0;z-index:300;background:var
 @media(prefers-reduced-motion:reduce){.fb,.wipe{display:none}html.wipe-in::after{display:none}}
 .shot .fb{top:52px}
 .spec dd .sub{display:block;margin-top:6px;font-size:.92em;color:var(--dim)}
+
+/* ===== leave your track */
+.track-box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:32px;display:grid;gap:22px;position:relative}
+.track-opts{display:flex;flex-wrap:wrap;gap:12px}.track-opts[hidden],.track-name[hidden]{display:none}
+.track-name{display:grid;gap:8px;margin-top:20px;max-width:320px}.track-name input{background:transparent;border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--txt);font:inherit}
+.track-name input:focus{outline:none;border-color:var(--ac)}
+.track-meta{margin-top:16px;font-size:12px;line-height:1.6;max-width:62ch}.track-reset{margin-left:12px;color:var(--ac);text-decoration:underline;background:none;border:0;cursor:pointer;font-size:12px}
+.track-res{display:flex;gap:20px;align-items:center}.track-res[hidden]{display:none}.track-line{font-size:clamp(22px,3vw,32px);font-weight:600;letter-spacing:-.02em}
+.paw-stamp{width:56px;height:56px;fill:var(--ac);flex:none;opacity:.9}.track-res .btn{margin-top:14px}
+.track-res.stamp .paw-stamp{animation:pawstamp .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pawstamp{from{opacity:0;transform:scale(1.7) rotate(-14deg)}to{opacity:.9;transform:none}}
+@media(max-width:700px){.track-box{padding:22px}.track-opts .btn{width:100%;justify-content:center}.track-res{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.track-res.stamp .paw-stamp{animation:none}}
+.track-wall{margin-top:12px;font-size:12px}

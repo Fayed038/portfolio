@@ -1,0 +1,8 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "description": "Static portfolio with one serverless function (api/track.js)",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}
