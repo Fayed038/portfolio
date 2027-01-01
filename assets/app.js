@@ -175,6 +175,7 @@ window.addEventListener('pageshow',function(ev){if(ev.persisted){html.classList.
 
 /* ---------- leave your track (guestbook) ---------- */
 var TRACK_API='/api/track';
+var trkHint=null;
 var TRK={on:!!TRACK_API||html_dataset_preview(),demo:!TRACK_API,K:'lw_track',
 L:{here:['was here.','I was here'],interested:['is interested in working together.','Interested'],exploring:['is just exploring.','Just exploring']}};
 function html_dataset_preview(){return document.documentElement.getAttribute('data-preview')==='1'}
@@ -182,15 +183,16 @@ function trkGet(){try{return JSON.parse(localStorage.getItem(TRK.K)||'null')}cat
 function trkSet(v){try{if(v)localStorage.setItem(TRK.K,JSON.stringify(v));else localStorage.removeItem(TRK.K)}catch(e){}}
 function trkClean(n){return String(n||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
 function trkLine(c,n){return (n||'A visitor')+' '+TRK.L[c][0]}
-function trkPost(body){return fetch(TRACK_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function trkPost(body){return fetch(TRACK_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return null}).then(function(d){if(!r.ok){var e=new Error(String(r.status));e.status=r.status;e.code=d&&d.error;throw e}return d})})}
+function trkMsg(e){var c=e&&e.code;if(c==='limit')return 'Too many tracks from this network today. Please try again tomorrow.';if(c==='busy')return 'A lot of tracks right now. Please try again in an hour.';return 'Not saved. Please check your connection and try again.'}
 function trkInfo(){return fetch(TRACK_API,{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function leaveTrack(c,name,hp){
  if(!TRK.L[c])return Promise.reject(new Error('bad choice'));
  var n=trkClean(name),have=trkGet();
  if(have)return Promise.resolve({again:true,c:have.c,n:have.n});
- var done=function(count){trkSet({c:c,n:n});return {c:c,n:n,count:count,saved:!TRK.demo}};
+ var done=function(count){trkSet({c:c,n:n});if(trkHint){trkHint.remove();trkHint=null};return {c:c,n:n,count:count,saved:!TRK.demo}};
  if(TRK.demo)return Promise.resolve(done(null));
- return trkPost({choice:c,name:n,hp:hp||''}).then(function(d){return done(d&&typeof d.count==='number'?d.count:null)}).catch(function(){var r=done(null);r.saved=false;return r});
+ return trkPost({choice:c,name:n,hp:hp||''}).then(function(d){return done(d&&typeof d.count==='number'?d.count:null)});
 }
 (function(){
 var sec=$('#track');if(!sec||!TRK.on)return;
@@ -198,22 +200,34 @@ var wall=document.createElement('p');wall.className='mono dim track-wall';wall.h
 var meta=$('#trackMeta'),res=$('#trackRes'),line=$('#trackLine'),sub=$('#trackSub'),hello=$('#trackHello'),inp=$('#trackName'),hp=$('#trackHp'),opts=$('.track-opts',sec),box=$('.track-box',sec);
 var base=TRK.demo?'Demo preview: nothing is sent or stored on a server.':'One tap per browser. I keep your choice, the time, an optional name, and a scrambled network code to stop spam (deleted after a day). No email. Names appear only after I approve them.';
 function show(r,fresh){
+ if(trkHint){trkHint.remove();trkHint=null}
  var c=r.c,n=r.n;line.textContent=trkLine(c,n);
- sub.textContent=r.again?'You already left your track from this browser.':(TRK.demo?'Demo: saved only in this browser.':(r.saved?'Saved. Thank you.':'Could not reach the server, so it is only saved in this browser.'));
+ sub.textContent=r.again?'You already left your track from this browser.':(TRK.demo?'Demo: saved only in this browser.':'Saved. Thank you.');
  if(r.count>0&&!TRK.demo)sub.textContent+='  ·  '+r.count+' track'+(r.count===1?'':'s')+' left so far.';
  hello.hidden=c!=='interested';res.hidden=false;opts.hidden=true;$('.track-name',sec).hidden=true;
  res.classList.remove('stamp');void res.offsetWidth;if(fresh)res.classList.add('stamp');
 }
-function reset(){trkSet(null);res.hidden=true;opts.hidden=false;$('.track-name',sec).hidden=false;meta.textContent=base}
 meta.textContent=base;
-if(TRK.demo){var rb=document.createElement('button');rb.type='button';rb.className='mono track-reset';rb.textContent='Reset demo';rb.addEventListener('click',reset);meta.parentNode.appendChild(rb)}
 var have=trkGet();if(have)show({c:have.c,n:have.n,again:true},false);
 meta.parentNode.appendChild(wall);
 [].slice.call(opts.querySelectorAll('button')).forEach(function(b){b.addEventListener('click',function(){
  [].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=true});
- leaveTrack(b.dataset.c,inp.value,hp.value).then(function(r){show(r,!r.again)}).catch(function(){meta.textContent='Something went wrong. Please try again.';[].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=false})})})});
+ leaveTrack(b.dataset.c,inp.value,hp.value).then(function(r){show(r,!r.again)}).catch(function(e){meta.textContent=trkMsg(e);[].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=false})})})});
 if(TRK.demo)sec.hidden=false;else trkInfo().then(function(d){sec.hidden=false;if(d&&d.count>0&&res.hidden)meta.textContent=d.count+' track'+(d.count===1?'':'s')+' left so far. '+base;if(d&&d.names&&d.names.length){wall.textContent='Recent: '+d.names.map(function(x){return trkClean(x.name)}).filter(Boolean).join(' · ');wall.hidden=false}}).catch(function(){});
 if(location.hash==='#track')setTimeout(function(){sec.scrollIntoView({block:'center'})},300);
+})();
+/* small "leave your track" hint, top right, on every page until a track is left or it is dismissed */
+(function(){
+if(!TRK.on||trkGet())return;
+try{if(sessionStorage.getItem('lw_th'))return}catch(e){}
+function mk(){
+ var d=document.createElement('div');d.className='track-hint mono';
+ d.innerHTML='<a href="index.html#track"><svg viewBox="0 0 64 64" width="14" height="14" aria-hidden="true"><ellipse cx="14" cy="28" rx="6" ry="8" transform="rotate(-18 14 28)"/><ellipse cx="26" cy="15" rx="6" ry="8.5" transform="rotate(-6 26 15)"/><ellipse cx="40" cy="15" rx="6" ry="8.5" transform="rotate(6 40 15)"/><ellipse cx="52" cy="28" rx="6" ry="8" transform="rotate(18 52 28)"/><path d="M32 30c-9 0-17 9-17 17 0 6 5 9 10 8 3-1 5-2 7-2s4 1 7 2c5 1 10-2 10-8 0-8-8-17-17-17z"/></svg><span>Leave your track</span></a><button type="button" class="th-x" aria-label="Dismiss">\u00d7</button>';
+ $('button',d).addEventListener('click',function(){try{sessionStorage.setItem('lw_th','1')}catch(e){}d.remove();trkHint=null});
+ document.body.appendChild(d);trkHint=d;setTimeout(function(){d.classList.add('on')},1200);
+ var s=$('#track');if(s&&'IntersectionObserver' in window)new IntersectionObserver(function(es){d.classList.toggle('off',es[0].isIntersecting)}).observe(s);
+}
+if(TRK.demo)mk();else trkInfo().then(mk).catch(function(){});
 })();
 
 /* ---------- hidden terminal (Ctrl/Cmd+K, backtick, or the footer link) ---------- */
@@ -236,11 +250,10 @@ if(l==='clear'){out.innerHTML='';return}if(l==='exit'||l==='quit'){close();retur
 if(m&&PAGES[m[1]]){print('Opening '+m[1]+'…');location.href=PAGES[m[1]];return}
 if(l==='tracks'){var n=found().length;print('Trail: '+n+'/'+ALL.length+' tracks found.'+(n===ALL.length?'':'  '+D+'Keep looking — one is hidden on every page.'+E));return}
 if(l==='tracks reset'){store.set(KEY,'[]');refresh();print('Trail reset.');return}
-var tm=c.match(/^track(?:\s+(here|interested|exploring|reset))?(?:\s+(.+))?$/i);
+var tm=c.match(/^track(?:\s+(here|interested|exploring))?(?:\s+(.+))?$/i);
 if(tm){tm[1]=tm[1]&&tm[1].toLowerCase();if(!TRK.on){print('Tracks are not switched on yet.');return}
- if(tm[1]==='reset'){if(TRK.demo){trkSet(null);print('Demo track cleared.')}else print('Tracks are one per browser.');return}
  if(!tm[1]){var h=trkGet();print('Leave your track:  track here | interested | exploring  [name]\n'+(h?D+'You left: '+esc(trkLine(h.c,h.n))+E:D+'No track yet from this browser.'+E));return}
- print('Leaving your track…');leaveTrack(tm[1],tm[2]||'').then(function(r){print(C+'✓'+E+' '+esc(trkLine(r.c,r.n))+(r.again?'  '+D+'(already left)'+E:'')+(r.c==='interested'?'\n'+D+'Say hello: type "open contact".'+E:''))}).catch(function(){print('Could not save that. Try again.')});return}
+ print('Leaving your track…');leaveTrack(tm[1],tm[2]||'').then(function(r){print(C+'✓'+E+' '+esc(trkLine(r.c,r.n))+(r.again?'  '+D+'(already left)'+E:'')+(r.c==='interested'?'\n'+D+'Say hello: type "open contact".'+E:''))}).catch(function(e){print(esc(trkMsg(e)))});return}
 if(OUT[l]){print(OUT[l]());return}print('command not found: '+esc(c)+'  '+D+'(type help)'+E)}
 function build(){ov=document.createElement('div');ov.className='term-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Terminal');
 ov.innerHTML='<div class="term"><div class="bar"><i></i><i></i><i></i><b class="mono" style="margin-left:12px">lone_wolf@fayed: ~</b><button class="x mono" aria-label="Close terminal" type="button">esc</button></div><div class="t-out" aria-live="polite"></div><div class="t-chips"></div><form class="t-in" autocomplete="off"><span>lone_wolf@fayed:~$</span><input spellcheck="false" autocapitalize="off" aria-label="Terminal command"></form></div>';
