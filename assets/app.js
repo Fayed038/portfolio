@@ -184,7 +184,7 @@ function trkSet(v){try{if(v)localStorage.setItem(TRK.K,JSON.stringify(v));else l
 function trkClean(n){return String(n||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
 function trkLine(c,n){return (n||'A visitor')+' '+TRK.L[c][0]}
 function trkPost(body){return fetch(TRACK_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return null}).then(function(d){if(!r.ok){var e=new Error(String(r.status));e.status=r.status;e.code=d&&d.error;throw e}return d})})}
-function trkMsg(e){var c=e&&e.code;if(c==='limit')return 'Too many tracks from this network today. Please try again tomorrow.';if(c==='busy')return 'A lot of tracks right now. Please try again in an hour.';return 'Not saved. Please check your connection and try again.'}
+function trkMsg(e){var c=e&&e.code;if(c==='limit')return 'Too many tracks from this network today. Please try again tomorrow.';if(c==='busy')return 'A lot of tracks right now. Please try again in an hour.';if(c==='name')return 'Please use a different name.';return 'Not saved. Please check your connection and try again.'}
 function trkInfo(){return fetch(TRACK_API,{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function leaveTrack(c,name,hp){
  if(!TRK.L[c])return Promise.reject(new Error('bad choice'));
@@ -198,12 +198,18 @@ function leaveTrack(c,name,hp){
 var sec=$('#track');if(!sec||!TRK.on)return;
 var wall=document.createElement('p');wall.className='mono dim track-wall';wall.hidden=true;
 var meta=$('#trackMeta'),res=$('#trackRes'),line=$('#trackLine'),sub=$('#trackSub'),hello=$('#trackHello'),inp=$('#trackName'),hp=$('#trackHp'),opts=$('.track-opts',sec),box=$('.track-box',sec);
-var base=TRK.demo?'Demo. Nothing is saved on a server.':'Names show after approval.';
+var base=TRK.demo?'Demo. Nothing is saved on a server.':'Your name shows here.';
+var stats=document.createElement('p');stats.className='mono dim track-stats';stats.hidden=true;meta.parentNode.insertBefore(stats,meta);
+var names=[],cv=0,cc=0;
+function renderWall(){var l=names.filter(Boolean).slice(0,12);wall.hidden=!l.length;wall.textContent=l.length?'Recent: '+l.join(' · '):''}
+function renderStats(){var a=[];if(cv>0)a.push(cv.toLocaleString('en-US')+' visit'+(cv===1?'':'s'));if(cc>0)a.push(cc+' track'+(cc===1?'':'s'));stats.hidden=!a.length;stats.textContent=a.join(' · ')}
 function show(r,fresh){
  if(trkHint){trkHint.remove();trkHint=null}
  var c=r.c,n=r.n;line.textContent=trkLine(c,n);
  sub.textContent=r.again?'You already left your track from this browser.':(TRK.demo?'Demo: saved only in this browser.':'Saved. Thank you.');
  if(r.count>0&&!TRK.demo)sub.textContent+='  ·  '+r.count+' track'+(r.count===1?'':'s')+' left so far.';
+ if(fresh&&n){names=names.filter(function(x){return x!==n});names.unshift(n);renderWall()}
+ if(fresh&&r.count>0){cc=r.count;renderStats()}
  hello.hidden=c!=='interested';res.hidden=false;opts.hidden=true;$('.track-name',sec).hidden=true;
  res.classList.remove('stamp');void res.offsetWidth;if(fresh)res.classList.add('stamp');
 }
@@ -213,7 +219,7 @@ meta.parentNode.appendChild(wall);
 [].slice.call(opts.querySelectorAll('button')).forEach(function(b){b.addEventListener('click',function(){
  [].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=true});
  leaveTrack(b.dataset.c,inp.value,hp.value).then(function(r){show(r,!r.again)}).catch(function(e){meta.textContent=trkMsg(e);[].forEach.call(opts.querySelectorAll('button'),function(x){x.disabled=false})})})});
-if(TRK.demo)sec.hidden=false;else trkInfo().then(function(d){sec.hidden=false;if(d&&d.count>0&&res.hidden)meta.textContent=d.count+' track'+(d.count===1?'':'s')+' left so far. '+base;if(d&&d.names&&d.names.length){wall.textContent='Recent: '+d.names.map(function(x){return trkClean(x.name)}).filter(Boolean).join(' · ');wall.hidden=false}}).catch(function(){});
+if(TRK.demo)sec.hidden=false;else trkInfo().then(function(d){sec.hidden=false;if(d){cv=+d.visits||0;cc=Math.max(cc,+d.count||0);renderStats();if(d.names&&d.names.length){var mine=names.slice();names=d.names.map(function(x){return trkClean(x.name)}).filter(Boolean);mine.forEach(function(m){if(names.indexOf(m)<0)names.unshift(m)});renderWall()}}}).catch(function(){});
 if(location.hash==='#track')setTimeout(function(){sec.scrollIntoView({block:'center'})},300);
 })();
 /* small "leave your track" hint, top right, on every page until a track is left or it is dismissed */
@@ -228,6 +234,14 @@ function mk(){
  var s=$('#track');if(s&&'IntersectionObserver' in window)new IntersectionObserver(function(es){d.classList.toggle('off',es[0].isIntersecting)}).observe(s);
 }
 if(TRK.demo)mk();else trkInfo().then(mk).catch(function(){});
+})();
+/* one visit per browser session, counted automatically (no name, no tap) */
+(function(){
+if(!TRACK_API||navigator.webdriver)return;
+try{if(sessionStorage.getItem('lw_v'))return;sessionStorage.setItem('lw_v','1')}catch(e){return}
+var p=location.pathname.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/^\//,'')||'home';
+if(['work','about','contact'].indexOf(p)<0)p='home';
+setTimeout(function(){try{fetch(TRACK_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'visit',page:p}),keepalive:true}).catch(function(){})}catch(e){}},900);
 })();
 
 /* ---------- hidden terminal (Ctrl/Cmd+K, backtick, or the footer link) ---------- */

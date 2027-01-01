@@ -207,3 +207,4 @@ html.wipe-in::after{content:"";position:fixed;inset:0;z-index:300;background:var
 body:has(.nav.open) .track-hint{display:none}
 @media(max-width:900px){.track-hint{top:74px;right:22px}}
 @media(prefers-reduced-motion:reduce){.track-hint{transition:none}}
+.track-stats{margin-top:14px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ac)}.track-stats+.track-meta{margin-top:8px}
