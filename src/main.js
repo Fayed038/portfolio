@@ -379,19 +379,18 @@ for(var j=0;j<cards.length;j++)(function(c){c.classList.add('spot');var tilt=fin
 /* ---- terminal ---- */
 var out=D.getElementById('termOut'),form=D.getElementById('termForm'),inp=D.getElementById('termIn');if(!out||!form)return;
 var C={
- help:'<span class="d">available commands</span>\n  <span class="c">about</span>      who I am\n  <span class="c">projects</span>   things I have shipped\n  <span class="c">stack</span>      tools I use\n  <span class="c">services</span>   what I can build for you\n  <span class="c">hire</span>       start a project\n  <span class="c">contact</span>    email, phone, links\n  <span class="c">cv</span>         download my CV\n  <span class="c">play</span>       play my 3D football game\n  <span class="c">clear</span>      clear the screen',
+ help:'<span class="d">available commands</span>\n  <span class="c">about</span>      who I am\n  <span class="c">projects</span>   things I have shipped\n  <span class="c">stack</span>      tools I use\n  <span class="c">services</span>   what I can build for you\n  <span class="c">hire</span>       start a project\n  <span class="c">contact</span>    email, phone, links\n  <span class="c">play</span>       play my 3D football game\n  <span class="c">clear</span>      clear the screen',
  about:'Md Hammad Ullah Fayed — product builder in Dhaka.\nI build websites, business platforms and automation,\nfrom the database to the deployed server.\nCurrently at <span class="b">HB Jamil Group of Industries</span>.',
  projects:'<span class="c">01</span>  Pause Padel Club              <span class="d">court booking · live</span>\n<span class="c">02</span>  GLTC corporate website        <span class="d">Next.js · live</span>\n<span class="c">03</span>  GLTC inventory system         <span class="d">Node · React · PM2</span>\n<span class="c">04</span>  Key Points… Tea Points!       <span class="d">community cha map · live</span>\n<span class="c">05</span>  HBTrace                       <span class="d">field tracking · GPS check-ins</span>\n<span class="c">06</span>  GP tracker auto-watcher       <span class="d">raw exports → report in under a minute</span>\n<span class="c">07</span>  Shonen Strikers               <span class="d">3D game · Three.js</span>\n<span class="d">→ full list: </span><a href="work.html">work.html</a>',
  stack:'<span class="b">frontend</span>   Next.js · React · Vite · JS\n<span class="b">backend</span>    Node.js · Python · SQL · Firebase\n<span class="b">infra</span>      Linux VPS · PM2 · Vercel · Git\n<span class="b">automation</span> Pandas · Playwright · WeasyPrint\n<span class="b">ai</span>         Whisper · Ollama · LLM tooling',
  services:'<span class="c">website</span>     company sites that look as serious as you are   <span class="d">2–4 wks</span>\n<span class="c">platform</span>    inventory, orders, tracking — replace the sheets <span class="d">4–8 wks</span>\n<span class="c">automation</span>  reports that build themselves                   <span class="d">1–3 wks</span>\n<span class="d">→ type</span> <span class="c">hire</span>',
  hire:'<span class="c">✓</span> great. three ways to start:\n  WhatsApp  <a href="https://wa.me/8801340602232" target="_blank">+880 1340-602232</a>\n  email     <a href="mailto:hufayed19@gmail.com">hufayed19@gmail.com</a>\n  form      <a href="contact.html">contact.html</a>\n<span class="d">I usually reply within a day.</span>',
  contact:'email     <a href="mailto:hufayed19@gmail.com">hufayed19@gmail.com</a>\nphone     <a href="tel:+8801340602232">+880 1340-602232</a>\ngithub    <a href="https://github.com/Fayed038" target="_blank">github.com/Fayed038</a>\nlinkedin  <a href="https://www.linkedin.com/in/md-hammad-ullah-fayed-251744271" target="_blank">md-hammad-ullah-fayed</a>',
- cv:'opening CV… <a href="assets/Fayed-CV.pdf" target="_blank">Fayed-CV.pdf</a>',
  play:'launching Shonen Strikers… ⚽ <a href="https://claude.ai/artifact/E4GQVMUGopoiZ4gyMAF4KC" target="_blank">open game</a>',
  whoami:'a visitor with good taste.',
  date:function(){return new Date().toString()},
  'sudo hire-me':'<span class="c">[sudo]</span> permission granted. redirecting to WhatsApp… just kidding — type <span class="c">hire</span> 😄',
- ls:'about  projects  stack  services  hire  contact  cv  play'
+ ls:'about  projects  stack  services  hire  contact  play'
 };
 function esc(s){return s.replace(/[&<>]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[m]})}
 function print(html){var d=D.createElement('div');d.innerHTML=html;out.appendChild(d);out.scrollTop=out.scrollHeight}
@@ -399,7 +398,7 @@ function run(raw){var c=raw.trim().toLowerCase();if(!c)return;print('<span class
  if(c==='clear'){out.innerHTML='';return}
  var r=C[c];if(typeof r==='function')r=r();
  print(r||'<span class="d">command not found:</span> '+esc(c)+' <span class="d">— try</span> <span class="c">help</span>');
- if(c==='cv')window.open('assets/Fayed-CV.pdf','_blank');}
+}
 var hist=[],hi=0;
 form.addEventListener('submit',function(e){e.preventDefault();var v=inp.value;hist.push(v);hi=hist.length;run(v);inp.value=''});
 inp.addEventListener('keydown',function(e){if(e.key==='ArrowUp'&&hi>0){hi--;inp.value=hist[hi];e.preventDefault()}if(e.key==='ArrowDown'&&hi<hist.length){hi++;inp.value=hist[hi]||''}});
